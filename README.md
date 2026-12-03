@@ -83,12 +83,15 @@ Siga as instruções abaixo para configurar o ambiente virtual, instalar as depe
 ### Passo a Passo de Instalação e Execução
 
 1. **Clonar o repositório:**
-   ```bash
-   git clone [https://github.com/carolinarcpassos/Projeto-de-Bloco-Inteligencia-Artificial-Aplicada.git](https://github.com/carolinarcpassos/Projeto-de-Bloco-Inteligencia-Artificial-Aplicada.git)
-   cd Painel_ODS
+
+```bash
+git clone https://github.com/carolinarcpassos/Projeto-de-Bloco-Inteligencia-Artificial-Aplicada.git
+cd Painel_ODS
+```
 
 2. **Criar e ativar o ambiente virtual:**
 
+```bash
 python -m venv .venv
 
 - No Linux/macOS: 
@@ -96,22 +99,31 @@ source .venv/bin/activate
 
 - No Windows (PowerShell): 
 .venv\Scripts\Activate.ps1
+```
 
 3. **Instalar as dependências:**
 
+```bash
 pip install -r requirements.txt
+```
 
 4. **Atualizar a coleta acumulada de notícias PcD (opcional — a base acumulada com 160 manchetes já acompanha o repositório):**
 
+```bash
 python src/coleta_web.py
+```
 
 5. **Baixar o modelo LLM para o cache local (executar uma vez com internet):**
 
+```bash
 python src/baixar_modelo.py
+```
 
 6. **Executar o serviço de API REST + LLM Local (FastAPI - Terminal 1):**
 
+```bash
 uvicorn api.main:app --reload --port 8000
+```
 
 Documentação interativa (Swagger UI): http://localhost:8000/docs
 
@@ -127,25 +139,17 @@ Principais rotas disponíveis:
 
 7. **Executar a aplicação Streamlit (Painel Multipáginas):**
 
-streamlit run home.py
+```bash
+streamlit run Home.py
+```
+
 Acesse no navegador: http://localhost:8501
 
 Na página 💬 Assistente ESG, insira sua OpenRouter API Key na barra lateral e interaja com o chat para obter análises contextualizadas sobre retenção, acessibilidade e notícias PcD.
 
 ---
 
-## 5. Evidências do Painel e Resposta Real do Assistente ESG
-
-Painel de Indicadores (Base Simulada — 120 registros via API/JSON)
-
-Monitoramento de Notícias Reais Acumuladas (160 manchetes via Web Scraping + BERT Local)
-
-Assistente Conversacional ESG (OpenRouter) com Resposta Real sobre os Dados
-
-
----
-
-## 6. Declaração de Uso de Ferramentas de Inteligência Artificial
+## 5. Declaração de Uso de Ferramentas de Inteligência Artificial
 
 Em conformidade com as diretrizes acadêmicas do projeto sobre o uso transparente de IA Generativa, declara-se a utilização das seguintes ferramentas como apoio ao desenvolvimento e estudos:
 
