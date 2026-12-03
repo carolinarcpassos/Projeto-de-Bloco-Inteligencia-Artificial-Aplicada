@@ -54,8 +54,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="API IncluaTech - Inclusão PcD & NLP Local",
-    description="API REST para gestão de indicadores PcD, análise de notícias com LLM local (HuggingFace) e assistente ESG com memória (OpenRouter).",
-    version="3.0.0",
+    description="API REST para gestão de indicadores PcD (base simulada), análise de notícias com LLM local (HuggingFace) e assistente ESG com memória (OpenRouter).",
+    version="3.1.0",
     lifespan=lifespan
 )
 
@@ -135,15 +135,15 @@ def home():
     }
 
 
-@app.get("/colaboradores", summary="Consultar colaboradores (GET)")
+@app.get("/colaboradores", summary="Consultar colaboradores da base simulada (GET)")
 def listar_colaboradores():
     if not JSON_PATH.exists():
-        raise HTTPException(status_code=404, detail="Base de dados não encontrada.")
+        raise HTTPException(status_code=404, detail="Base de dados simulada não encontrada.")
     with open(JSON_PATH, "r", encoding="utf-8") as f:
         return json.load(f)
 
 
-@app.post("/colaboradores", summary="Cadastrar novo colaborador (POST)")
+@app.post("/colaboradores", summary="Cadastrar novo colaborador na base simulada (POST)")
 def cadastrar_colaborador(novo: ColaboradorSchema):
     if not JSON_PATH.exists():
         dados = []
@@ -166,7 +166,7 @@ def cadastrar_colaborador(novo: ColaboradorSchema):
     with open(JSON_PATH, "w", encoding="utf-8") as f:
         json.dump(dados, f, ensure_ascii=False, indent=2)
 
-    return {"mensagem": "Colaborador cadastrado com sucesso!", "dados": registro}
+    return {"mensagem": "Colaborador cadastrado com sucesso na base simulada!", "dados": registro}
 
 
 @app.post(
@@ -247,17 +247,19 @@ class ChatResponseSchema(BaseModel):
 
 
 def construir_contexto_dados_projeto() -> tuple[str, List[str]]:
-    """Consolida os dados estruturados (JSON) e não estruturados (CSV) do IncluaTech para grounding do LLM."""
+    """Consolida os dados simulados (JSON) e reais raspados (CSV) do IncluaTech para grounding do LLM."""
     fontes = []
-    resumo_colab = "Base de colaboradores indisponível."
+    resumo_colab = "Base simulada de colaboradores indisponível."
     if JSON_PATH.exists():
         with open(JSON_PATH, "r", encoding="utf-8") as f:
             registros = json.load(f)
         total = len(registros)
         if total > 0:
             acess_sim = sum(1 for r in registros if r.get("Acessibilidade") == "Sim")
+            acess_parc = sum(1 for r in registros if r.get("Acessibilidade") == "Parcial")
             acess_nao = sum(1 for r in registros if r.get("Acessibilidade") == "Não")
             remoto = sum(1 for r in registros if r.get("Modelo") == "Remoto")
+            hibrido = sum(1 for r in registros if r.get("Modelo") == "Híbrido")
             media_meses = round(sum(r.get("Tempo Casa (Meses)", 0) for r in registros) / total, 1)
 
             setores_stats = {}
@@ -269,13 +271,15 @@ def construir_contexto_dados_projeto() -> tuple[str, List[str]]:
                 for s, v in setores_stats.items()
             )
             resumo_colab = (
-                f"Total de {total} colaboradores PcD monitorados. "
+                f"Base SIMULADA com {total} colaboradores PcD (fins acadêmicos/LGPD). "
                 f"Acessibilidade Plena: {acess_sim}/{total} ({round(acess_sim/total*100, 1)}%); "
-                f"Sem Acessibilidade: {acess_nao}/{total}. "
-                f"Trabalho Remoto: {remoto}/{total}. Tempo médio de casa geral: {media_meses} meses. "
+                f"Acessibilidade Parcial: {acess_parc}/{total} ({round(acess_parc/total*100, 1)}%); "
+                f"Sem Acessibilidade: {acess_nao}/{total} ({round(acess_nao/total*100, 1)}%). "
+                f"Trabalho Remoto: {remoto}/{total}; Híbrido: {hibrido}/{total}. "
+                f"Tempo médio de casa geral: {media_meses} meses. "
                 f"Detalhamento por setor -> {detalhe_setores}."
             )
-            fontes.append("amostra_pcd_uf.json")
+            fontes.append("data/raw/amostra_pcd_uf.json (base simulada - 120 registros)")
 
     noticias_csv = BASE_DIR / "data" / "processed" / "noticias_pcd.csv"
     resumo_noticias = "Nenhuma notícia raspada disponível."
@@ -283,11 +287,17 @@ def construir_contexto_dados_projeto() -> tuple[str, List[str]]:
         with open(noticias_csv, "r", encoding="utf-8") as f:
             leitor = list(csv.DictReader(f))
         if leitor:
-            manchetes = [row["manchete"] for row in leitor[:10] if row.get("manchete")]
-            resumo_noticias = "Manchetes recentes coletadas (Agência Brasil): " + " | ".join(manchetes)
-            fontes.append("data/processed/noticias_pcd.csv")
+            manchetes = [row["manchete"] for row in leitor[:25] if row.get("manchete")]
+            resumo_noticias = (
+                f"Total de {len(leitor)} manchetes REAIS acumuladas via Web Scraping (Agência Brasil): "
+                + " | ".join(manchetes)
+            )
+            fontes.append(f"data/processed/noticias_pcd.csv ({len(leitor)} manchetes reais)")
 
-    contexto = f"DADOS INTERNOS DE RH:\n{resumo_colab}\n\nMONITORAMENTO DE MÍDIA (WEB SCRAPING):\n{resumo_noticias}"
+    contexto = (
+        f"DADOS INTERNOS DE RH (BASE SIMULADA):\n{resumo_colab}\n\n"
+        f"MONITORAMENTO DE MÍDIA REAL (WEB SCRAPING):\n{resumo_noticias}"
+    )
     return contexto, fontes
 
 
@@ -307,8 +317,10 @@ def conversar_assistente_esg(payload: ChatRequestSchema):
     system_prompt = (
         "Você é o Assistente Estratégico de Governança ESG e Inclusão PcD da plataforma IncluaTech, "
         "alinhado aos ODS 8 (Meta 8.5) e ODS 10 (Meta 10.2) da Agenda 2030.\n"
-        "Use EXCLUSIVAMENTE os dados reais do projeto abaixo para fundamentar suas respostas, "
+        "Use EXCLUSIVAMENTE os dados do projeto abaixo para fundamentar suas respostas, "
         "citando números, setores e manchetes quando pertinente, e mantendo coerência com o histórico da conversa.\n"
+        "Sempre deixe explícito que os dados internos de colaboradores pertencem a uma base simulada de 120 registros "
+        "(elaborada para fins acadêmicos em conformidade com a LGPD), enquanto as manchetes são dados reais coletados da Agência Brasil.\n"
         "Responda sempre em português claro, objetivo e com recomendações práticas para equipes de RH.\n\n"
         f"{contexto_dados}"
     )
@@ -350,8 +362,8 @@ def conversar_assistente_esg(payload: ChatRequestSchema):
             )
             texto_resposta = (
                 f"{contexto_anterior}Com base nos dados consolidados do IncluaTech ({', '.join(fontes)}):\n\n"
-                f"• **Panorama de Retenção & Acessibilidade:** {contexto_dados.splitlines()[1]}\n"
-                f"• **Contexto de Mídia:** {contexto_dados.splitlines()[4]}\n\n"
+                f"• **Panorama de Retenção & Acessibilidade (Base Simulada):** {contexto_dados.splitlines()[1]}\n"
+                f"• **Contexto de Mídia Real:** {contexto_dados.splitlines()[4]}\n\n"
                 "💡 *Nota:* Insira sua **OpenRouter API Key** na barra lateral para ativar as respostas generativas completas."
             )
 
