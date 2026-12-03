@@ -1,82 +1,159 @@
-# Importação de bibliotecas
-import requests  
-import re        
-import csv       
-from pathlib import Path  
-from bs4 import BeautifulSoup  
+import csv
+import time
+from pathlib import Path
+from urllib.parse import urljoin
+import requests
+from bs4 import BeautifulSoup
 
-# Define o diretório raiz do projeto navegando 2 níveis acima a partir deste arquivo
 BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_URL = "https://agenciabrasil.ebc.com.br"
 
-# Endereço URL da página do portal que será raspada para obter as notícias
-URL_NOTICIAS = "https://agenciabrasil.ebc.com.br/direitos-humanos"
+# Paginação profunda nas tags temáticas dedicadas a PcD/Acessibilidade e na editoria de Direitos Humanos
+URLS_COLETA = (
+    [f"https://agenciabrasil.ebc.com.br/tags/pessoas-com-deficiencia?page={p}" for p in range(0, 10)]
+    + [f"https://agenciabrasil.ebc.com.br/tags/acessibilidade?page={p}" for p in range(0, 8)]
+    + [f"https://agenciabrasil.ebc.com.br/direitos-humanos?page={p}" for p in range(0, 6)]
+)
 
-# Cabeçalho da requisição para identificar quem está acessando o site (boa prática de ética em Web Scraping)
-HEADERS = {"User-Agent": "INFNET-PainelODS-IncluaTech (material didatico; contato: carolina.passos@al.infnet.edu.br)"}
+HEADERS = {
+    "User-Agent": "INFNET-PainelODS-IncluaTech (material didatico; contato: carolina.passos@al.infnet.edu.br)"
+}
+
+# Vocabulário específico e abrangente do domínio PcD (sem termos genéricos como "trabalho" ou "inclusão")
+KEYWORDS_PCD = [
+    # Identidade, direitos e legislação
+    "pcd",
+    "pessoa com deficiência",
+    "pessoas com deficiência",
+    "deficiente",
+    "deficientes",
+    "deficiência",
+    "lei de cotas",
+    "cota para pcd",
+    "cotas para pessoas com deficiência",
+    "estatuto da pessoa com deficiência",
+    "lei brasileira de inclusão",
+    "lbi",
+    "capacitismo",
+    "bpc",
+    "benefício de prestação continuada",
+    "reabilitação profissional",
+    # Tipos de deficiência e neurodivergência
+    "cadeirante",
+    "cadeirantes",
+    "mobilidade reduzida",
+    "surdo",
+    "surdos",
+    "surdez",
+    "deficiência auditiva",
+    "cego",
+    "cegos",
+    "cegueira",
+    "baixa visão",
+    "deficiência visual",
+    "autismo",
+    "autista",
+    "autistas",
+    "transtorno do espectro autista",
+    "neurodivergente",
+    "neurodiversidade",
+    "síndrome de down",
+    "deficiência intelectual",
+    "paralímpico",
+    "paralímpica",
+    # Recursos e tecnologia assistiva
+    "acessibilidade",
+    "acessível",
+    "libras",
+    "braille",
+    "audiodescrição",
+    "tecnologia assistiva",
+]
+
+
+def carregar_existentes(path_csv: Path) -> list[dict]:
+    if not path_csv.exists():
+        return []
+    with open(path_csv, "r", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def extrair_titulo_limpo(link_tag) -> str:
+    """Extrai exclusivamente a manchete (h1/h2) evitando misturar o parágrafo de resumo."""
+    cabecalho = link_tag.find(["h1", "h2", "h3"])
+    if cabecalho:
+        return cabecalho.get_text(" ", strip=True)
+    return link_tag.get_text(" ", strip=True)
 
 
 def raspar_noticias_pcd():
-    """
-    Função responsável por fazer o scraping das notícias, filtrar os conteúdos
-    relevantes para a temática PCD/Inclusão e salvar os resultados em CSV e TXT.
-    """
-    print("Iniciando a coleta automatizada de notícias...")
+    print("Iniciando coleta acumulada de notícias sobre PcD (Agência Brasil)...")
 
-    # Realiza a requisição GET para baixar o conteúdo HTML da página
-    resp = requests.get(URL_NOTICIAS, headers=HEADERS, timeout=30)
-    
-    # Verifica o status da resposta HTTP e dispara uma exceção/erro se o código for 4xx (não encontrado) ou 5xx (erro no servidor)
-    resp.raise_for_status()
-
-    # Transforma o texto HTML bruto da resposta em um objeto "analisável" pelo BeautifulSoup
-    soup = BeautifulSoup(resp.text, "html.parser")
-
-    # Lista vazia que armazenará os dicionários com as notícias encontradas
-    noticias = []
-
-    # Busca todas as tags de link (<a>) da página que possuam o atributo 'href' (links válidos)
-    for link in soup.find_all("a", href=True):
-        # Extrai o texto visível dentro da tag do link, removendo espaços extras nas pontas
-        texto = link.get_text(" ", strip=True)
-        
-        # Converte o texto para minúsculo e verifica se contém alguma das palavras-chave do projeto
-        if any(kw in texto.lower() for kw in ["pcd", "deficiência", "inclusão", "cotas", "trabalho"]):
-            # Adiciona um dicionário com a manchete e a URL do link à lista de notícias
-            noticias.append({"manchete": texto, "link": link["href"]})
-
-    # Caso nenhum elemento atenda aos critérios de busca, encerra a função sem sobrescrever os arquivos locais
-    if not noticias:
-        print("Aviso: Nenhuma notícia encontrada com as palavras-chave. Os arquivos anteriores foram mantidos.")
-        return
-
-    # Define o diretório de destino (data/processed/) e cria as pastas caso elas ainda não existam
     path_dir = BASE_DIR / "data" / "processed"
     path_dir.mkdir(parents=True, exist_ok=True)
-
-    # --- GRAVAÇÃO EM ARQUIVO CSV ---
     path_csv = path_dir / "noticias_pcd.csv"
-    
-    # Abre o arquivo CSV para escrita ('w') com codificação UTF-8 (suporta acentos em português)
-    with open(path_csv, "w", newline="", encoding="utf-8") as f_csv:
-        # Cria o gravador baseado em dicionário, definindo os nomes do cabeçalho
-        writer = csv.DictWriter(f_csv, fieldnames=["manchete", "link"])
-        # Escreve a linha do cabeçalho ("manchete", "link")
-        writer.writeheader()
-        # Escreve todas as linhas de notícias capturadas
-        writer.writerows(noticias)
-
-    # --- GRAVAÇÃO EM ARQUIVO TXT ---
     path_txt = path_dir / "noticias_pcd.txt"
-    
-    # Abre o arquivo TXT para escrita ('w')
+
+    existentes = carregar_existentes(path_csv)
+    links_vistos = {urljoin(BASE_URL, item["link"]) for item in existentes if item.get("link")}
+    manchetes_vistas = {item["manchete"].strip().lower() for item in existentes if item.get("manchete")}
+
+    novas = []
+
+    for idx, url in enumerate(URLS_COLETA):
+        try:
+            resp = requests.get(url, headers=HEADERS, timeout=30)
+            if resp.status_code == 404:
+                continue
+            resp.raise_for_status()
+        except requests.RequestException as e:
+            print(f"Aviso ao acessar {url}: {e}")
+            continue
+
+        soup = BeautifulSoup(resp.text, "html.parser")
+
+        for link in soup.find_all("a", href=True):
+            href = link["href"]
+            if "/noticia/" not in href:
+                continue
+
+            manchete = extrair_titulo_limpo(link)
+            texto_card = link.get_text(" ", strip=True).lower()
+            manchete_lower = manchete.lower()
+
+            if len(manchete.split()) < 4:
+                continue
+
+            # Aceita se a manchete ou o texto do card contiver termo específico PcD
+            if not any(kw in texto_card for kw in KEYWORDS_PCD):
+                continue
+
+            url_completa = urljoin(BASE_URL, href)
+            if url_completa not in links_vistos and manchete_lower not in manchetes_vistas:
+                links_vistos.add(url_completa)
+                manchetes_vistas.add(manchete_lower)
+                novas.append({"manchete": manchete, "link": url_completa})
+
+        if idx < len(URLS_COLETA) - 1:
+            time.sleep(1.5)
+
+    acumulado = existentes + novas
+
+    if not acumulado:
+        print("Aviso: Nenhuma notícia PcD encontrada.")
+        return
+
+    with open(path_csv, "w", newline="", encoding="utf-8") as f_csv:
+        writer = csv.DictWriter(f_csv, fieldnames=["manchete", "link"])
+        writer.writeheader()
+        writer.writerows(acumulado)
+
     with open(path_txt, "w", encoding="utf-8") as f_txt:
-        # Percorre as notícias gravando cada uma em uma nova linha formatada
-        for item in noticias:
+        for item in acumulado:
             f_txt.write(f"{item['manchete']} - {item['link']}\n")
 
-    print(f"Coleta concluída com sucesso! {len(noticias)} notícias salvas em CSV e TXT.")
+    print(f"Coleta concluída! +{len(novas)} novas manchetes | Total acumulado: {len(acumulado)} notícias PcD.")
 
 
-# Ponto de entrada padrão do script Python (só executa a função se o arquivo for rodado diretamente)
 if __name__ == "__main__":
     raspar_noticias_pcd()
