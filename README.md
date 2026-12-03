@@ -1,19 +1,19 @@
-# IncluaTech: Painel de Monitoramento e Match Inteligente para Inclusão PcD
+# IncluaTech: Painel de Monitoramento e Inteligência ESG para Inclusão PcD
 
 ## 1. Identificação do Problema de Negócio
 
 ### Definição do Problema
-Apesar da Lei de Cotas (Lei nº 8.213/1991) no Brasil, as empresas frequentemente enfrentam dificuldades para atrair, integrar e reter talentos com deficiência (PcD). Por outro lado, profissionais PcD enfrentam barreiras de acessibilidade no recrutamento e incompatibilidade de cargos. Há escassez de análises de dados sobre retenção, acessibilidade real e equidade de oportunidades.
+Apesar da Lei de Cotas (Lei nº 8.213/1991) no Brasil, as empresas frequentemente enfrentam dificuldades para atrair, integrar e reter talentos com deficiência (PcD). Por outro lado, profissionais PcD enfrentam barreiras de acessibilidade física, digital e organizacional. Há escassez de análises integradas sobre retenção, acessibilidade real e monitoramento de mídia sobre o tema.
 
 ### Metas e Indicadores de Sucesso (KPIs)
-* **Meta Principal:** Desenvolver uma aplicação analítica para diagnosticar o nível de inclusão PcD e otimizar processos de atração e retenção no mercado corporativo.
+* **Meta Principal:** Desenvolver uma aplicação analítica multipáginas com IA para diagnosticar o nível de inclusão PcD e subsidiar decisões de RH e governança ESG.
 * **Indicadores de Sucesso (KPIs):**
-  1. **Taxa de Conformidade à Lei de Cotas:** Porcentagem do cumprimento das cotas por setor e empresa.
-  2. **Índice de Retenção (Turnover PcD):** Medição da permanência dos colaboradores PcD nos primeiros 12 meses.
-  3. **Métrica de Acessibilidade das Vagas:** Proporção de vagas ofertadas com adaptações comprovadas (remoto, LIBRAS, acessibilidade física).
+  1. **Taxa de Acessibilidade Plena:** Proporção de colaboradores em postos totalmente adaptados (`Sim`).
+  2. **Índice de Retenção (Tempo Médio de Casa):** Medição da permanência dos colaboradores PcD por setor, modelo de trabalho e nível de acessibilidade.
+  3. **Monitoramento Midiático PcD:** Volume acumulado e polaridade ESG de notícias reais sobre inclusão e direitos PcD.
 
 ### Alinhamento aos Objetivos de Desenvolvimento Sustentável (ODS)
-* **ODS 8: Trabalho Decente e Crescimento Econômico** (Meta 8.5: Trabalho decente e igualdade de remuneração para pessoas com deficiência).
+* **ODS 8: Trabalho Decente e Crescimento Econômico** (Meta 8.5: Emprego pleno e produtivo e trabalho decente para todas as pessoas, incluindo pessoas com deficiência).
 * **ODS 10: Redução das Desigualdades** (Meta 10.2: Promover a inclusão social, econômica e política de todos).
 
 **Justificativa:** Promover a inclusão PcD combate a exclusão socioeconômica, reduz desigualdades e impulsiona o pilar Social (S) da governança ESG.
@@ -27,43 +27,46 @@ Apesar da Lei de Cotas (Lei nº 8.213/1991) no Brasil, as empresas frequentement
 
 ## 2. Organização do Projeto (CRISP-DM e TDSP)
 
-1. **Entendimento do Negócio (*Business Understanding / Charter*):** Mapeamento de problemas de retenção, definição das métricas ESG e planejamento de integração com LLMs.
-2. **Entendimento dos Dados (*Data Acquisition and Understanding*):** Coleta via Web Scraping estático e dinâmico (Selenium), dados de colaboradores e consumo de dados por API REST.
-3. **Preparação dos Dados (*Data Preparation*):** Limpeza, extração de texto HTML, filtragem, contagem de frequência e estruturação JSON com validação via Pydantic.
-4. **Modelagem e Aplicação (*Modeling / App Dev & LLM Local*):** Construção da interface multipáginas no Streamlit (`pages/`), gráficos interativos, nuvem de palavras, formulários com retenção de estado (`session_state`), API com FastAPI (`Response Models` e tratamento de exceções HTTP) e integração de modelo LLM local (`nlptown/bert-base-multilingual-uncased-sentiment`) via HuggingFace/PyTorch para classificação de sentimento das notícias PcD.
-5. **Implantação (*Deployment*):** Disponibilização local offline do modelo LLM, execução integrada entre API REST e painel Streamlit, e versionamento com histórico incremental no GitHub.
+1. **Entendimento do Negócio (*Business Understanding / Project Charter*):** Definição da pergunta afiada, métricas ESG/ODS 8 e 10 e arquitetura LLM (`docs/project_charter.md`).
+2. **Entendimento dos Dados (*Data Acquisition and Understanding*):** Coleta acumulada de **160 manchetes reais** via Web Scraping (Agência Brasil) e integração com **120 registros simulados** de colaboradores PcD (`docs/data_summary_report.md`).
+3. **Preparação dos Dados (*Data Preparation*):** Filtragem léxica específica para PcD, limpeza de texto/stopwords, estruturação JSON e validação via Pydantic.
+4. **Modelagem e Aplicação (*Modeling / App Dev & LLMs*):** Interface multipáginas Streamlit (`pages/`), API REST FastAPI (`api/main.py`), classificador BERT local (`nlptown/bert-base-multilingual-uncased-sentiment`) e Assistente Conversacional ESG com memória via OpenRouter (`openrouter/free`).
+5. **Implantação (*Deployment*):** Versionamento completo no GitHub e disponibilização online via Streamlit Community Cloud.
 
 ---
 
-## 3. Estrutura do Repositório
+## 3. Estrutura do Repositório e Bases de Dados
+
+* **Base de Notícias Reais (`data/processed/noticias_pcd.csv`):** **160 manchetes reais** coletadas e acumuladas via Web Scraping específico sobre inclusão PcD no portal Agência Brasil.
+* **Base de Colaboradores Simulada (`data/raw/amostra_pcd_uf.json`):** **120 registros simulados** de colaboradores PcD (`PCD-001` a `PCD-120`), elaborados exclusivamente para fins acadêmicos e demonstração analítica em conformidade com a LGPD.
 
 ```text
 Projeto-de-Bloco-Inteligencia-Artificial-Aplicada/
-├── .venv/                       # Ambiente virtual Python
 ├── api/                         # Serviço de API REST (FastAPI + LLMs)
 │   └── main.py                  # Endpoints CRUD, BERT local (/processar_texto) e Chat ESG (/chat_esg)
 ├── data/                        # Armazenamento de dados
-│   ├── processed/               # Dados processados (noticias_pcd.csv, noticias_pcd.txt)
-│   └── raw/                     # Dados brutos (HTML via Selenium)
-├── docs/                        # Artefatos do TDSP e documentação técnica
-│   ├── data_summary_report.md   # Relatório sumário dos dados e consolidação do pipeline
+│   ├── processed/               # Dados reais processados (noticias_pcd.csv, noticias_pcd.txt)
+│   └── raw/                     # Base simulada (amostra_pcd_uf.json - 120 reg.) e HTML bruto (pagina_dinamica.html)
+├── docs/                        # Artefatos CRISP-DM / TDSP e evidências visuais
+│   ├── prints/                  # Capturas de tela do painel e resposta real do assistente LLM
+│   ├── data_summary_report.md   # Relatório sumário dos dados e volumetria utilizada
 │   ├── escolha_do_modelo.md     # Critérios de seleção e justificativa do modelo BERT local
 │   ├── integracao_llm_api.md    # Arquitetura da API, Response Models e matriz de erros HTTP
-│   └── project_charter.md       # Project Charter com escopo, riscos e cronograma completo
+│   └── project_charter.md       # Project Charter com escopo, OpenRouter, System Prompt e cronograma
 ├── pages/                       # Páginas do ecossistema multipáginas Streamlit
-│   ├── 1_📊_Indicadores.py      # Dashboard analítico de retenção e acessibilidade PcD
-│   ├── 2_📰_Noticias.py         # Visualizações de scraping, WordCloud e classificador BERT local
-│   ├── 3_📥_Ingestao_e_API.py   # Upload de CSV, documentação e verificação de status da API
-│   └── 4_💬_Assistente_ESG.py   # Dashboard final com pipeline integrado e chat ESG com memória
+│   ├── 1_📊_Indicadores.py      # Dashboard analítico da base simulada (120 colaboradores via API/JSON)
+│   ├── 2_📰_Noticias.py         # Visualizações de scraping real, WordCloud e classificador BERT local
+│   ├── 3_📥_Ingestao_e_API.py   # Upload defensivo de CSV, documentação e status da API
+│   └── 4_💬_Assistente_ESG.py   # Dashboard final com pipeline integrado e chat ESG com memória (OpenRouter)
 ├── src/                         # Scripts de raspagem e cache offline de modelo
 │   ├── baixar_modelo.py         # Download prévio do modelo HuggingFace para o cache local
-│   ├── coleta_dinamica.py       # Automação de coleta com Selenium
-│   └── coleta_web.py            # Raspagem de dados web com BeautifulSoup
-├── amostra_pcd_uf.json          # Base estruturada de colaboradores PcD
+│   ├── coleta_dinamica.py       # Automação de coleta acumulada com Selenium
+│   └── coleta_web.py            # Raspagem de dados web acumulada com BeautifulSoup
 ├── Home.py                      # Aplicação principal (Home Page)
 ├── README.md                    # Documentação geral do repositório
 └── requirements.txt             # Dependências e bibliotecas do projeto
 ```
+
 
 ---
 
@@ -98,15 +101,20 @@ source .venv/bin/activate
 
 pip install -r requirements.txt
 
-4. **Baixar o modelo LLM para o cache local (executar uma vez com internet):**
+4. **Atualizar a coleta acumulada de notícias PcD (opcional — a base acumulada com 160 manchetes já acompanha o repositório):**
+
+python src/coleta_web.py
+
+5. **Baixar o modelo LLM para o cache local (executar uma vez com internet):**
 
 python src/baixar_modelo.py
 
-5. **Executar o serviço de API REST + LLM Local (FastAPI - Terminal 1):**
+6. **Executar o serviço de API REST + LLM Local (FastAPI - Terminal 1):**
 
 uvicorn api.main:app --reload --port 8000
 
 Documentação interativa (Swagger UI): http://localhost:8000/docs
+
 Principais rotas disponíveis:
 
    GET /: Verifica saúde da API e status de carregamento do modelo LLM.
@@ -117,7 +125,7 @@ Principais rotas disponíveis:
 
    POST /chat_esg e DELETE /chat_esg/{session_id}: Assistente conversacional ESG com memória de sessão via OpenRouter e grounding automático nos dados internos e raspados.
 
-6. **Executar a aplicação Streamlit (Painel Multipáginas):**
+7. **Executar a aplicação Streamlit (Painel Multipáginas):**
 
 streamlit run home.py
 Acesse no navegador: http://localhost:8501
@@ -126,7 +134,18 @@ Na página 💬 Assistente ESG, insira sua OpenRouter API Key na barra lateral e
 
 ---
 
-## 5. Declaração de Uso de Ferramentas de Inteligência Artificial
+## 5. Evidências do Painel e Resposta Real do Assistente ESG
+
+Painel de Indicadores (Base Simulada — 120 registros via API/JSON)
+
+Monitoramento de Notícias Reais Acumuladas (160 manchetes via Web Scraping + BERT Local)
+
+Assistente Conversacional ESG (OpenRouter) com Resposta Real sobre os Dados
+
+
+---
+
+## 6. Declaração de Uso de Ferramentas de Inteligência Artificial
 
 Em conformidade com as diretrizes acadêmicas do projeto sobre o uso transparente de IA Generativa, declara-se a utilização das seguintes ferramentas como apoio ao desenvolvimento e estudos:
 
@@ -134,10 +153,14 @@ Em conformidade com as diretrizes acadêmicas do projeto sobre o uso transparent
    * **Aplicação:** Assistente de código e arquitetura.
    * **Finalidade:** Suporte na estruturação do ambiente multipáginas (pages/), desenvolvimento de endpoints REST com FastAPI e Pydantic (Response Models e exceções HTTP), integração local de modelo HuggingFace (transformers / torch), automação de raspagem dinâmica com Selenium (coleta_dinamica.py), refatoração do layout da barra lateral, geração da nuvem de palavras (WordCloud) implementação da memória conversacional e Prompt Engineering no assistente ESG, além da padronização dos artefatos TSDP e commits semânticos.
 
-2. **OpenRouter (openrouter/free):
+2. **OpenRouter (openrouter/free):**
    * **Aplicação:** Infraestrutura de inferência LLM integrada à aplicação na TP5.
-   * **Finalidade:** Processamento das interações em linguagem natural no endpoint POST /chat_esg, sintetizando indicadores internos de RH e notícias raspadas com manutenção de contexto conversacional.
+   * **Finalidade:** Infraestrutura de inferência LLM integrada à aplicação (POST /chat_esg e pages/4_💬_Assistente_ESG.py), sintetizando os 120 registros simulados de RH e as 160 manchetes reais raspadas com memória conversacional por sessão e restrição via System Prompt aos ODS 8 e 10.
 
-3. **NotebookLM (Google):**
+3. **HuggingFace Transformers (`nlptown/bert-base-multilingual-uncased-sentiment`):**
+   * **Aplicação:** Modelo de NLP/LLM embarcado localmente na aplicação na TP4 (`api/main.py` — rota `POST /processar_texto`).
+   * **Finalidade:** Execução offline (`local_files_only=True`) de modelo BERT multilíngue para classificação de sentimento e impacto ESG das manchetes reais coletadas sobre inclusão PcD.
+
+4. **NotebookLM (Google):**
    * **Aplicação:** Ambiente de estudo e síntese de conhecimento.
    * **Finalidade:** Análise, organização de notas e fixação dos conceitos teóricos contidos nas ementas, materiais da disciplina e documentações técnicas do projeto.
