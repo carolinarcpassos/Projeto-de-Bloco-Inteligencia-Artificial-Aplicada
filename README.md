@@ -86,7 +86,7 @@ Siga as instruções abaixo para configurar o ambiente virtual, instalar as depe
 
 ```bash
 git clone https://github.com/carolinarcpassos/Projeto-de-Bloco-Inteligencia-Artificial-Aplicada.git
-cd Painel_ODS
+cd Projeto-de-Bloco-Inteligencia-Artificial-Aplicada
 ```
 
 2. **Criar e ativar o ambiente virtual:**
