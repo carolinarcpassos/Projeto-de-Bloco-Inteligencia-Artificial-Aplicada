@@ -97,23 +97,24 @@ if not df_dados.empty:
         st.divider()
 
         col_g1, col_g2 = st.columns(2)
+
         with col_g1:
-            st.markdown("#### ⏱️ Retenção Média por Setor (Meses — Base Simulada)")
+            st.subheader("⏱️ Retenção por Setor (Meses)")
             retencao_setor = (
-                df_filtrado.groupby("Setor")["Tempo Casa (Meses)"]
+                df_filtrado.groupby("Setor", as_index=False)["Tempo Casa (Meses)"]
                 .mean()
-                .sort_values(ascending=False)
+                .round(1)
             )
-            st.bar_chart(retencao_setor)
+            st.bar_chart(retencao_setor, x="Setor", y="Tempo Casa (Meses)", sort="-Tempo Casa (Meses)")
 
         with col_g2:
-            st.markdown("#### ♿ Retenção Média por Nível de Acessibilidade (Meses — Base Simulada)")
+            st.subheader("♿ Retenção por Acessibilidade (Meses)")
             retencao_acess = (
-                df_filtrado.groupby("Acessibilidade")["Tempo Casa (Meses)"]
+                df_filtrado.groupby("Acessibilidade", as_index=False)["Tempo Casa (Meses)"]
                 .mean()
-                .sort_values(ascending=False)
+                .round(1)
             )
-            st.bar_chart(retencao_acess)
+            st.bar_chart(retencao_acess, x="Acessibilidade", y="Tempo Casa (Meses)", sort="-Tempo Casa (Meses)")
 
         st.divider()
 

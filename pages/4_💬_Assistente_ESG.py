@@ -176,11 +176,11 @@ col4.metric("4. Turnos na Memória", f"{len(st.session_state.mensagens_chat) - 1
 with st.expander("📊 Ver Gráfico Comparativo de Retenção Média por Setor (Base Simulada — 120 Registros)"):
     if JSON_PATH.exists():
         resumo_setor = (
-            df_colab.groupby("Setor")
+            df_colab.groupby("Setor", as_index=False)
             .agg(Tempo_Medio_Casa=("Tempo Casa (Meses)", "mean"))
-            .sort_values("Tempo_Medio_Casa", ascending=False)
+            .round(1)
         )
-        st.bar_chart(resumo_setor["Tempo_Medio_Casa"])
+        st.bar_chart(resumo_setor, x="Setor", y="Tempo_Medio_Casa", sort="-Tempo_Medio_Casa")
 
 st.divider()
 

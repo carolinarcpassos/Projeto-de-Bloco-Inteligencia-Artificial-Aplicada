@@ -35,6 +35,18 @@ if arquivo_upload is not None:
             st.success(f"Arquivo carregado com sucesso! ({len(df_uploaded)} registros identificados)")
             st.dataframe(df_uploaded.head(10), use_container_width=True, hide_index=True)
 
+csv_exemplo = (
+    "ID,Setor,Tipo Deficiência,Modelo,Tempo Casa (Meses),Acessibilidade,Escolaridade\n"
+    "PCD-121,Tecnologia,Visual,Remoto,24,Sim,Superior Completo\n"
+    "PCD-122,Logística,Física/Motora,Presencial,6,Não,Médio Completo\n"
+)
+st.download_button(
+    "📄 Baixar CSV de Exemplo para Teste de Upload",
+    data=csv_exemplo,
+    file_name="exemplo_colaboradores_pcd.csv",
+    mime="text/csv"
+)
+
 st.divider()
 
 st.markdown("### 2. Integração via API REST (FastAPI & LLM Local)")
