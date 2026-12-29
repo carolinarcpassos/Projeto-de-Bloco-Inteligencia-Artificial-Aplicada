@@ -168,3 +168,9 @@ Em conformidade com as diretrizes acadêmicas do projeto sobre o uso transparent
 4. **NotebookLM (Google):**
    * **Aplicação:** Ambiente de estudo e síntese de conhecimento.
    * **Finalidade:** Análise, organização de notas e fixação dos conceitos teóricos contidos nas ementas, materiais da disciplina e documentações técnicas do projeto.
+
+---
+
+## 6. Apresentação do projeto
+
+Link do vídeo com a apresentação: https://drive.google.com/file/d/1My3jksjGimF6c7zS7Ed_-dCVX_R5VHav/view?usp=sharing
